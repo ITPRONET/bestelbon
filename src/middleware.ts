@@ -131,4 +131,4 @@ export async function middleware(req: NextRequest) {
 }
 
 // Niet voor de printer-polls (api/cloudprnt) en statische bestanden: scheelt een middleware-aanroep per poll.
-export const config = { matcher: ["/((?!_next/static|_next/image|api/cloudprnt|favicon.ico).*)"] };
+export const config = { matcher: ["/((?!_next/static|_next/image|_vercel|api/cloudprnt|favicon.ico).*)"] };

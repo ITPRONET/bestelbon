@@ -59,6 +59,7 @@ export default async function Page() {
 
       <h2>7. Cookies</h2>
       <p>De bestelpagina en de BestelBon-gids zetten geen cookies om je te volgen. De postcode die je in de gids zoekt, gebruiken we alleen om de lijst met zaken te tonen; we koppelen ze niet aan jou. Je laatste postcode wordt in je eigen browser onthouden. Je bestelgegevens alleen als je bij het bestellen &quot;Onthoud mijn gegevens&quot; aanvinkt. In het beheerpaneel voor zaken gebruiken we alleen noodzakelijke cookies om je ingelogd te houden. Alle details staan in ons <Link href="/cookies">cookiebeleid</Link>.</p>
+      <p>Om te zien hoeveel bezoekers onze website krijgt, gebruiken we Vercel Web Analytics. Dat werkt zonder cookies en zonder je over websites heen te volgen: we zien alleen anonieme totalen, zoals het aantal bezoeken per pagina, het land en het type toestel.</p>
 
       <h2>8. Beveiliging</h2>
       <p>Alle verbindingen zijn versleuteld (HTTPS). Elke zaak ziet alleen haar eigen bestellingen. Wachtwoorden en printersleutels worden niet leesbaar opgeslagen.</p>
