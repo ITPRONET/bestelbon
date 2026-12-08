@@ -136,6 +136,17 @@ export default function Shop({ menu, storageUrl }: { menu: Menu; storageUrl: str
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(""), 1600); return () => clearTimeout(t); }, [toast]);
   const change = (key: string, d: number) => setCart((c) => c.map((l) => (l.key === key ? { ...l, qty: l.qty + d } : l)).filter((l) => l.qty > 0));
   const setName = (key: string, v: string) => setCart((c) => c.map((l) => (l.key === key ? { ...l, forName: v.slice(0, 30) } : l)));
+  // Naam toevoegen bij 3 × hetzelfde: splitsen in 3 regels, zodat elk stuk een eigen naam kan krijgen.
+  const split = (key: string) => {
+    const keys: string[] = [];
+    const stamp = Date.now().toString(36);
+    const next = cart.flatMap((l) => {
+      if (l.key !== key || l.qty < 2) return [l];
+      return Array.from({ length: l.qty }, (_, i) => { const k = l.key.split("#")[0] + "#" + stamp + i; keys.push(k); return { ...l, key: k, qty: 1 }; });
+    });
+    setCart(next);
+    return keys;
+  };
   const tapItem = (i: Item) => { if (!i.available) return; if (i.option_groups.length) setSheet({ kind: "item", item: i }); else add(i, []); };
 
   async function order() {
@@ -262,7 +273,7 @@ export default function Shop({ menu, storageUrl }: { menu: Menu; storageUrl: str
         {/* Desktop: cart beside the menu */}
         <aside className="s-side s-card">
           <h2>Je bestelling</h2>
-          {cart.length ? <CartLines cart={cart} items={items} unit={unit} change={change} setName={setName} /> : <p className="muted" style={{ margin: 0 }}>Nog niets gekozen. Tik op een gerecht om het toe te voegen.</p>}
+          {cart.length ? <CartLines cart={cart} items={items} unit={unit} change={change} setName={setName} split={split} /> : <p className="muted" style={{ margin: 0 }}>Nog niets gekozen. Tik op een gerecht om het toe te voegen.</p>}
           {cart.length > 0 && <>
             <div className="s-row s-strong"><span>Subtotaal</span><span className="num">{eur(sub)}</span></div>
             {short > 0 && <MinBar short={short} min={minOrder} sub={sub} />}
@@ -308,7 +319,7 @@ export default function Shop({ menu, storageUrl }: { menu: Menu; storageUrl: str
             </>
           }>
           <div className="s-check">
-            {cart.length ? <CartLines cart={cart} items={items} unit={unit} change={change} setName={setName} /> : <p className="muted">Je bestelling is leeg.</p>}
+            {cart.length ? <CartLines cart={cart} items={items} unit={unit} change={change} setName={setName} split={split} /> : <p className="muted">Je bestelling is leeg.</p>}
             <button className="s-link" onClick={() => setSheet(null)}>+ Nog iets toevoegen</button>
 
             {both && <div className="s-seg">
@@ -397,7 +408,7 @@ export default function Shop({ menu, storageUrl }: { menu: Menu; storageUrl: str
 
 /* ---------- pieces ---------- */
 
-function CartLines({ cart, items, unit, change, setName }: { cart: Line[]; items: Map<string, Item>; unit: (l: CartLine) => number; change: (k: string, d: number) => void; setName: (k: string, v: string) => void }) {
+function CartLines({ cart, items, unit, change, setName, split }: { cart: Line[]; items: Map<string, Item>; unit: (l: CartLine) => number; change: (k: string, d: number) => void; setName: (k: string, v: string) => void; split: (k: string) => string[] }) {
   const [open, setOpen] = useState<string[]>([]);
   const many = cart.reduce((s, l) => s + l.qty, 0) >= 3;
   return (
@@ -412,7 +423,7 @@ function CartLines({ cart, items, unit, change, setName }: { cart: Line[]; items
             <div className="s-lt"><b>{it.name}</b>{names.length > 0 && <small>{names.join(", ")}</small>}
               {open.includes(l.key) || l.forName
                 ? <input className="s-forname" value={l.forName ?? ""} maxLength={30} placeholder="Voor wie? bv. Jan" aria-label={`Naam voor ${it.name}`} autoFocus={!l.forName} onChange={(e) => setName(l.key, e.target.value)} />
-                : <button type="button" className="s-addname" onClick={() => setOpen((o) => [...o, l.key])}>+ Naam op de verpakking</button>}
+                : <button type="button" className="s-addname" onClick={() => { const ks = l.qty > 1 ? split(l.key) : [l.key]; setOpen((o) => [...o, ...ks, l.key]); }}>{l.qty > 1 ? `+ Naam per stuk (${l.qty}×)` : "+ Naam op de verpakking"}</button>}
               <span className="num">{eur(unit(l) * l.qty)}</span></div>
             <div className="s-step">
               <button aria-label={l.qty === 1 ? `${it.name} verwijderen` : `Eén ${it.name} minder`} onClick={() => change(l.key, -1)}>{l.qty === 1 ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg> : "−"}</button>
