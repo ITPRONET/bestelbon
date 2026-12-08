@@ -410,6 +410,7 @@ export default function Shop({ menu, storageUrl }: { menu: Menu; storageUrl: str
 
 function CartLines({ cart, items, unit, change, setName, split }: { cart: Line[]; items: Map<string, Item>; unit: (l: CartLine) => number; change: (k: string, d: number) => void; setName: (k: string, v: string) => void; split: (k: string) => string[] }) {
   const [open, setOpen] = useState<string[]>([]);
+  const [focus, setFocus] = useState("");
   const many = cart.reduce((s, l) => s + l.qty, 0) >= 3;
   return (
     <>
@@ -422,8 +423,8 @@ function CartLines({ cart, items, unit, change, setName, split }: { cart: Line[]
           <li key={l.key}>
             <div className="s-lt"><b>{it.name}</b>{names.length > 0 && <small>{names.join(", ")}</small>}
               {open.includes(l.key) || l.forName
-                ? <input className="s-forname" value={l.forName ?? ""} maxLength={30} placeholder="Voor wie? bv. Jan" aria-label={`Naam voor ${it.name}`} autoFocus={!l.forName} onChange={(e) => setName(l.key, e.target.value)} />
-                : <button type="button" className="s-addname" onClick={() => { const ks = l.qty > 1 ? split(l.key) : [l.key]; setOpen((o) => [...o, ...ks, l.key]); }}>{l.qty > 1 ? `+ Naam per stuk (${l.qty}×)` : "+ Naam op de verpakking"}</button>}
+                ? <input className="s-forname" value={l.forName ?? ""} maxLength={30} placeholder="Voor wie? bv. Jan" aria-label={`Naam voor ${it.name}`} autoFocus={l.key === focus} onChange={(e) => setName(l.key, e.target.value)} />
+                : <button type="button" className="s-addname" onClick={() => { const ks = l.qty > 1 ? split(l.key) : [l.key]; setOpen((o) => [...o, ...ks, l.key]); setFocus(ks[0]); }}>{l.qty > 1 ? `+ Naam per stuk (${l.qty}×)` : "+ Naam op de verpakking"}</button>}
               <span className="num">{eur(unit(l) * l.qty)}</span></div>
             <div className="s-step">
               <button aria-label={l.qty === 1 ? `${it.name} verwijderen` : `Eén ${it.name} minder`} onClick={() => change(l.key, -1)}>{l.qty === 1 ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg> : "−"}</button>
