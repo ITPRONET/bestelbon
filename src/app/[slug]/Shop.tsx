@@ -125,22 +125,24 @@ export default function Shop({ menu, storageUrl }: { menu: Menu; storageUrl: str
   }
 
   function add(it: Item, choiceIds: string[], qty = 1) {
-    const key = it.id + "|" + [...choiceIds].sort().join(",");
+    // Zelfde gerecht met dezelfde keuzes en nog zonder naam: aantal ophogen. Regels met een naam blijven apart.
+    const sig = it.id + "|" + [...choiceIds].sort().join(",");
     setCart((c) => {
-      const ex = c.find((l) => l.key === key);
-      return ex ? c.map((l) => (l.key === key ? { ...l, qty: l.qty + qty } : l)) : [...c, { key, itemId: it.id, choiceIds, qty }];
+      const ex = c.find((l) => !l.forName && l.key.split("#")[0] === sig);
+      return ex ? c.map((l) => (l === ex ? { ...l, qty: l.qty + qty } : l)) : [...c, { key: sig + "#" + Date.now().toString(36), itemId: it.id, choiceIds, qty }];
     });
     setToast(`${qty > 1 ? qty + " × " : ""}${it.name} toegevoegd`);
   }
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(""), 1600); return () => clearTimeout(t); }, [toast]);
   const change = (key: string, d: number) => setCart((c) => c.map((l) => (l.key === key ? { ...l, qty: l.qty + d } : l)).filter((l) => l.qty > 0));
+  const setName = (key: string, v: string) => setCart((c) => c.map((l) => (l.key === key ? { ...l, forName: v.slice(0, 30) } : l)));
   const tapItem = (i: Item) => { if (!i.available) return; if (i.option_groups.length) setSheet({ kind: "item", item: i }); else add(i, []); };
 
   async function order() {
     setBusy(true); setError("");
     const res = await fetch("/api/orders", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ slug: r.slug, mode, payment: mustPay ? "online" : online ? pay : "cash", ...f, loyalty: kaartOn ? { join, redeem: using, code: using ? code.trim() : undefined } : undefined, lines: cart.map(({ itemId, choiceIds, qty }) => ({ itemId, choiceIds, qty })) }),
+      body: JSON.stringify({ slug: r.slug, mode, payment: mustPay ? "online" : online ? pay : "cash", ...f, loyalty: kaartOn ? { join, redeem: using, code: using ? code.trim() : undefined } : undefined, lines: cart.map(({ itemId, choiceIds, qty, forName }) => ({ itemId, choiceIds, qty, forName: forName?.trim() || undefined })) }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) { setError(data.error ?? "Er ging iets mis. Probeer opnieuw."); setBusy(false); return; }
@@ -260,7 +262,7 @@ export default function Shop({ menu, storageUrl }: { menu: Menu; storageUrl: str
         {/* Desktop: cart beside the menu */}
         <aside className="s-side s-card">
           <h2>Je bestelling</h2>
-          {cart.length ? <CartLines cart={cart} items={items} unit={unit} change={change} /> : <p className="muted" style={{ margin: 0 }}>Nog niets gekozen. Tik op een gerecht om het toe te voegen.</p>}
+          {cart.length ? <CartLines cart={cart} items={items} unit={unit} change={change} setName={setName} /> : <p className="muted" style={{ margin: 0 }}>Nog niets gekozen. Tik op een gerecht om het toe te voegen.</p>}
           {cart.length > 0 && <>
             <div className="s-row s-strong"><span>Subtotaal</span><span className="num">{eur(sub)}</span></div>
             {short > 0 && <MinBar short={short} min={minOrder} sub={sub} />}
@@ -306,7 +308,7 @@ export default function Shop({ menu, storageUrl }: { menu: Menu; storageUrl: str
             </>
           }>
           <div className="s-check">
-            {cart.length ? <CartLines cart={cart} items={items} unit={unit} change={change} /> : <p className="muted">Je bestelling is leeg.</p>}
+            {cart.length ? <CartLines cart={cart} items={items} unit={unit} change={change} setName={setName} /> : <p className="muted">Je bestelling is leeg.</p>}
             <button className="s-link" onClick={() => setSheet(null)}>+ Nog iets toevoegen</button>
 
             {both && <div className="s-seg">
@@ -395,15 +397,23 @@ export default function Shop({ menu, storageUrl }: { menu: Menu; storageUrl: str
 
 /* ---------- pieces ---------- */
 
-function CartLines({ cart, items, unit, change }: { cart: Line[]; items: Map<string, Item>; unit: (l: CartLine) => number; change: (k: string, d: number) => void }) {
+function CartLines({ cart, items, unit, change, setName }: { cart: Line[]; items: Map<string, Item>; unit: (l: CartLine) => number; change: (k: string, d: number) => void; setName: (k: string, v: string) => void }) {
+  const [open, setOpen] = useState<string[]>([]);
+  const many = cart.reduce((s, l) => s + l.qty, 0) >= 3;
   return (
+    <>
+    {many && !cart.some((l) => l.forName) && <p className="s-namehint">Bestel je voor collega&apos;s? Zet bij elk gerecht een naam, dan schrijft de zaak die op de verpakking.</p>}
     <ul className="s-lines">
       {cart.map((l) => {
         const it = items.get(l.itemId)!;
         const names = it.option_groups.flatMap((g) => g.option_choices).filter((c) => l.choiceIds.includes(c.id)).map((c) => c.name);
         return (
           <li key={l.key}>
-            <div className="s-lt"><b>{it.name}</b>{names.length > 0 && <small>{names.join(", ")}</small>}<span className="num">{eur(unit(l) * l.qty)}</span></div>
+            <div className="s-lt"><b>{it.name}</b>{names.length > 0 && <small>{names.join(", ")}</small>}
+              {open.includes(l.key) || l.forName
+                ? <input className="s-forname" value={l.forName ?? ""} maxLength={30} placeholder="Voor wie? bv. Jan" aria-label={`Naam voor ${it.name}`} autoFocus={!l.forName} onChange={(e) => setName(l.key, e.target.value)} />
+                : <button type="button" className="s-addname" onClick={() => setOpen((o) => [...o, l.key])}>+ Naam op de verpakking</button>}
+              <span className="num">{eur(unit(l) * l.qty)}</span></div>
             <div className="s-step">
               <button aria-label={l.qty === 1 ? `${it.name} verwijderen` : `Eén ${it.name} minder`} onClick={() => change(l.key, -1)}>{l.qty === 1 ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg> : "−"}</button>
               <span className="num" aria-live="polite">{l.qty}</span>
@@ -413,6 +423,7 @@ function CartLines({ cart, items, unit, change }: { cart: Line[]; items: Map<str
         );
       })}
     </ul>
+    </>
   );
 }
 

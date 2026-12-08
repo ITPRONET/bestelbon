@@ -86,7 +86,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
   const { data: o } = await db.from("orders")
     .select("day_number, created_at, mode, requested_time, payment_method, payment_status, total_cents, delivery_fee_cents, customer_name, customer_phone, address, postcode, city, note, discount_cents, loyalty_note, restaurants ( name, logo_path, companies ( plan ) )")
     .eq("id", job.order_id).single();
-  const { data: lines } = await db.from("order_lines").select("item_name, options, qty, unit_cents").eq("order_id", job.order_id).order("id");
+  const { data: lines } = await db.from("order_lines").select("item_name, options, qty, unit_cents, for_name").eq("order_id", job.order_id).order("id");
   if (!o) return new NextResponse("Gone", { status: 410 });
 
   const late = Date.now() - new Date(job.created_at).getTime() > LATE_MS;

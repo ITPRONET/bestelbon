@@ -137,6 +137,7 @@ function Kitchen({ name, o, lines }: { name: string; o: TicketOrder; lines: Tick
         {lines.map((l, i) => (
           <Col key={i}>
             <div style={{ display: "flex", fontSize: 36, fontWeight: 700, lineHeight: 1.2 }}>{`${l.qty} x ${l.item_name}`}</div>
+            {l.for_name && <div style={{ display: "flex", alignSelf: "flex-start", marginLeft: 30, marginTop: 2, marginBottom: 2, padding: "2px 12px", background: "#000", color: "#fff", fontSize: 30, fontWeight: 700, lineHeight: 1.2 }}>{`VOOR: ${l.for_name.toUpperCase()}`}</div>}
             {l.options.map((opt, j) => <div key={j} style={{ display: "flex", fontSize: 27, paddingLeft: 30, lineHeight: 1.25 }}>{`> ${opt}`}</div>)}
           </Col>
         ))}
@@ -180,6 +181,7 @@ function Delivery({ name, o, lines, qr, logo }: { name: string; o: TicketOrder; 
         {lines.map((l, i) => (
           <Col key={i} style={{ marginBottom: 4 }}>
             <Row l={`${l.qty}x ${l.item_name}`} r={money(l.qty * l.unit_cents)} weight={700} />
+            {l.for_name && <div style={{ display: "flex", fontSize: 26, fontWeight: 700, paddingLeft: 30, lineHeight: 1.25 }}>{`Voor: ${l.for_name}`}</div>}
             {l.options.map((opt, j) => <div key={j} style={{ display: "flex", fontSize: 24, paddingLeft: 30, lineHeight: 1.25 }}>{`> ${opt}`}</div>)}
           </Col>
         ))}

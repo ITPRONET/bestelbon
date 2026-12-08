@@ -7,7 +7,7 @@ export type TicketOrder = {
   customer_name: string | null; customer_phone: string | null; address: string | null; postcode: string | null; city: string | null;
   note: string | null; late: boolean; discount_cents?: number; loyalty_note?: string | null;
 };
-export type TicketLine = { item_name: string; options: string[]; qty: number; unit_cents: number };
+export type TicketLine = { item_name: string; options: string[]; qty: number; unit_cents: number; for_name?: string | null };
 
 const ascii = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\x20-\x7e]/g, "");
 const center = (s: string) => { s = ascii(s).slice(0, W); const p = Math.floor((W - s.length) / 2); return " ".repeat(p) + s; };
@@ -33,6 +33,7 @@ export function kitchenTicket(name: string, o: TicketOrder, lines: TicketLine[])
   out.push(hr());
   for (const l of lines) {
     out.push(...wrap(`${l.qty} x ${l.item_name}`));
+    if (l.for_name) out.push(...wrap(`VOOR: ${l.for_name.toUpperCase()}`, "    "));
     for (const opt of l.options) out.push(...wrap(`> ${opt}`, "    "));
   }
   if (o.note) { out.push(hr()); out.push(...wrap(`OPMERKING: ${o.note}`)); }
@@ -48,6 +49,7 @@ export function deliveryTicket(name: string, o: TicketOrder, lines: TicketLine[]
   out.push(hr());
   for (const l of lines) {
     out.push(lr(`${l.qty}x ${l.item_name}`, money(l.qty * l.unit_cents)));
+    if (l.for_name) out.push(...wrap(`Voor: ${l.for_name}`, "    "));
     for (const opt of l.options) out.push(...wrap(`> ${opt}`, "    "));
   }
   if (o.delivery_fee_cents) out.push(lr("Leverkost", money(o.delivery_fee_cents)));

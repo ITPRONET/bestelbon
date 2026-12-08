@@ -301,6 +301,10 @@ input[type=color]{height:42px;padding:3px}
 .s-lt b{font-size:16px}
 .s-lt small{color:var(--muted);font-size:14px}
 .s-lt .num{font-weight:600}
+.s-addname{justify-self:start;background:none;border:0;padding:2px 0;color:var(--brand,#ff4b2b);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.s-forname{justify-self:stretch;max-width:260px;margin:2px 0;padding:7px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit;font-size:16px}
+.s-forname:focus{outline:none;border-color:var(--brand,#ff4b2b)}
+.s-namehint{margin:0 0 6px;padding:9px 12px;border-radius:10px;background:#fff6dd;color:#5a4300;font-size:14px;line-height:1.35}
 .s-check{display:grid;gap:14px}
 .s-check h3{margin:8px 0 0;font-size:17px}
 .s-link{border:0;background:none;color:var(--accent);font-weight:700;font-size:16px;text-align:left;padding:4px 0}

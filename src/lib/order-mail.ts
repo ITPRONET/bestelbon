@@ -10,11 +10,11 @@ const euro = (c: number) => "€ " + (c / 100).toFixed(2).replace(".", ",");
 export async function sendOrderReceived(orderId: string) {
   const db = adminDb();
   const { data: o } = await db.from("orders")
-    .select("id, day_number, mode, requested_time, payment_method, payment_status, subtotal_cents, delivery_fee_cents, total_cents, discount_cents, loyalty_stamped, loyalty_redeemed, customer_name, customer_email, address, postcode, city, note, loyalty_cards ( stamps ), restaurants ( name, slug, phone, loyalty_stamps, loyalty_reward, loyalty_value, loyalty_item:menu_items!restaurants_loyalty_item_id_fkey ( name ), street, postcode, city, custom_domain, domain_verified, sub_ok ), order_lines ( item_name, options, qty, unit_cents, id )")
+    .select("id, day_number, mode, requested_time, payment_method, payment_status, subtotal_cents, delivery_fee_cents, total_cents, discount_cents, loyalty_stamped, loyalty_redeemed, customer_name, customer_email, address, postcode, city, note, loyalty_cards ( stamps ), restaurants ( name, slug, phone, loyalty_stamps, loyalty_reward, loyalty_value, loyalty_item:menu_items!restaurants_loyalty_item_id_fkey ( name ), street, postcode, city, custom_domain, domain_verified, sub_ok ), order_lines ( item_name, options, qty, unit_cents, id, for_name )")
     .eq("id", orderId).maybeSingle();
   if (!o?.customer_email) return false;
   const r = o.restaurants as unknown as { name: string; slug: string; phone: string | null; street: string | null; postcode: string | null; city: string | null; custom_domain: string | null; domain_verified: boolean; sub_ok: boolean };
-  const lines = ((o.order_lines ?? []) as { item_name: string; options: string[]; qty: number; unit_cents: number; id: number }[]).sort((a, b) => a.id - b.id);
+  const lines = ((o.order_lines ?? []) as { item_name: string; options: string[]; qty: number; unit_cents: number; id: number; for_name: string | null }[]).sort((a, b) => a.id - b.id);
   const statusUrl = orderUrl(r.slug, o.id, r);
   const when = o.requested_time && o.requested_time !== "Zo snel mogelijk" ? `om ${o.requested_time}` : "zo snel mogelijk";
   const what = o.mode === "levering" ? `We leveren ${when}` : `Je kunt je bestelling ${when} afhalen`;
@@ -35,7 +35,7 @@ export async function sendOrderReceived(orderId: string) {
     `Hallo ${first},`, "",
     `${r.name} heeft je bestelling #${o.day_number} ontvangen en gaat ermee aan de slag.`,
     `${what}.`, "",
-    ...lines.map((l) => `${l.qty} x ${l.item_name}${l.options.length ? ` (${l.options.join(", ")})` : ""}  ${euro(l.qty * l.unit_cents)}`),
+    ...lines.map((l) => `${l.qty} x ${l.item_name}${l.options.length ? ` (${l.options.join(", ")})` : ""}${l.for_name ? ` - voor ${l.for_name}` : ""}  ${euro(l.qty * l.unit_cents)}`),
     ...(o.delivery_fee_cents ? [`Leverkost  ${euro(o.delivery_fee_cents)}`] : []),
     ...(o.discount_cents ? [`Korting klantenkaart  -${euro(o.discount_cents)}`] : []),
     `Totaal  ${euro(o.total_cents)}`, pay, "", ...(card ? [card, ""] : []),
@@ -47,7 +47,7 @@ export async function sendOrderReceived(orderId: string) {
   ].join("\n");
 
   const F = "font-family:Arial,Helvetica,sans-serif";
-  const rows = lines.map((l) => `<tr><td style="${F};padding:8px 0;border-bottom:1px solid #e6e8f2;font-size:15px;color:#141a3a"><b>${l.qty} x ${esc(l.item_name)}</b>${l.options.length ? `<br><span style="color:#596088;font-size:13px">${esc(l.options.join(", "))}</span>` : ""}</td><td width="90" align="right" valign="top" style="${F};padding:8px 0 8px 12px;border-bottom:1px solid #e6e8f2;font-size:15px;color:#141a3a;white-space:nowrap">${euro(l.qty * l.unit_cents).replace(" ", "&nbsp;")}</td></tr>`).join("");
+  const rows = lines.map((l) => `<tr><td style="${F};padding:8px 0;border-bottom:1px solid #e6e8f2;font-size:15px;color:#141a3a"><b>${l.qty} x ${esc(l.item_name)}</b>${l.for_name ? `<br><span style="color:#141a3a;font-size:13px">Voor: <b>${esc(l.for_name)}</b></span>` : ""}${l.options.length ? `<br><span style="color:#596088;font-size:13px">${esc(l.options.join(", "))}</span>` : ""}</td><td width="90" align="right" valign="top" style="${F};padding:8px 0 8px 12px;border-bottom:1px solid #e6e8f2;font-size:15px;color:#141a3a;white-space:nowrap">${euro(l.qty * l.unit_cents).replace(" ", "&nbsp;")}</td></tr>`).join("");
   const nb = (c: number) => euro(c).replace(" ", "&nbsp;");
   const where = o.mode === "levering" ? `Leveradres: ${esc(`${o.address}, ${o.postcode} ${o.city}`)}` : shopAddr ? `Afhalen bij: ${esc(shopAddr)}` : "";
   const html = `<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bestelling #${o.day_number}</title></head>

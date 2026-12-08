@@ -23,7 +23,7 @@ const Body = z.object({
   city: z.string().trim().max(60).optional(),
   note: z.string().trim().max(200).optional(),
   loyalty: z.object({ join: z.boolean(), redeem: z.boolean().default(false), code: z.string().trim().max(8).optional() }).optional(),
-  lines: z.array(z.object({ itemId: z.string().uuid(), choiceIds: z.array(z.string().uuid()).max(100), qty: z.number().int().min(1).max(99) })).min(1).max(200),
+  lines: z.array(z.object({ itemId: z.string().uuid(), choiceIds: z.array(z.string().uuid()).max(100), qty: z.number().int().min(1).max(99), forName: z.string().trim().max(30).optional() })).min(1).max(200),
 });
 
 const PRINTER_TIMEOUT_MS = 2 * 60 * 1000;
@@ -110,7 +110,7 @@ export async function POST(req: Request) {
     ...i, option_groups: [...((catGroups ?? []) as (G & { category_id: string })[]).filter((g) => g.category_id === i.category_id).sort(byPos), ...i.option_groups.sort(byPos)],
   }]));
 
-  const lines: { item_id: string | null; item_name: string; options: string[]; unit_cents: number; qty: number }[] = [];
+  const lines: { item_id: string | null; item_name: string; options: string[]; unit_cents: number; qty: number; for_name?: string | null }[] = [];
   for (const l of b.lines) {
     const it = byId.get(l.itemId);
     if (!it || !it.available) return NextResponse.json({ error: "Een gerecht is niet meer beschikbaar. Vernieuw de pagina." }, { status: 409 });
@@ -123,7 +123,7 @@ export async function POST(req: Request) {
       if (g.multi && g.max_select && picked.length > g.max_select) return NextResponse.json({ error: `Kies maximaal ${g.max_select} × ${g.name.toLowerCase()} voor ${it.name}.` }, { status: 400 });
       for (const c of picked) { unit += c.extra_cents; opts.push(c.name); }
     }
-    lines.push({ item_id: it.id, item_name: it.name, options: opts, unit_cents: unit, qty: l.qty });
+    lines.push({ item_id: it.id, item_name: it.name, options: opts, unit_cents: unit, qty: l.qty, for_name: l.forName ? l.forName.replace(/\s+/g, " ") : null });
   }
   const subtotal = lines.reduce((s, l) => s + l.unit_cents * l.qty, 0);
   const fee = b.mode === "levering" ? feeCents : 0;
