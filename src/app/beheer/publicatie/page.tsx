@@ -49,9 +49,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ z
             <div className="st-name">{current.name}</div>
             <div className="st-url">{url.replace(/^https?:\/\//, "")}</div>
           </div>
-          <p style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
-            <a className="btn btn-primary" href={`/api/qr?slug=${current.slug}&u=${encodeURIComponent(url)}&format=png&download=1`}>Download PNG</a>
-            <a className="btn" href={`/api/qr?slug=${current.slug}&u=${encodeURIComponent(url)}&download=1`}>Download SVG (drukker)</a>
+          <p className="small" style={{ margin: "14px 0 6px", fontWeight: 700 }}>Sticker met naam (zoals hierboven)</p>
+          <p style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap", marginTop: 0 }}>
+            <a className="btn btn-primary" href={`/api/qr?slug=${current.slug}&u=${encodeURIComponent(url)}&style=sticker&format=png&download=1`}>Download PNG</a>
+            <a className="btn" href={`/api/qr?slug=${current.slug}&u=${encodeURIComponent(url)}&style=sticker&download=1`}>Download SVG (drukker)</a>
+          </p>
+          <p className="small" style={{ margin: "14px 0 6px", fontWeight: 700 }}>Alleen de QR-code</p>
+          <p style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap", marginTop: 0 }}>
+            <a className="btn" href={`/api/qr?slug=${current.slug}&u=${encodeURIComponent(url)}&format=png&download=1`}>Download PNG</a>
+            <a className="btn" href={`/api/qr?slug=${current.slug}&u=${encodeURIComponent(url)}&download=1`}>Download SVG</a>
           </p>
         </section>
       </div>

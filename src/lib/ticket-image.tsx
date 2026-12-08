@@ -13,7 +13,7 @@ const PAD = 16;
 const MONO = "Plex";
 
 let fonts: Promise<{ name: string; data: Buffer; weight: 400 | 600 | 700 | 800; style: "normal" }[]> | null = null;
-function loadFonts() {
+export function loadFonts() {
   const dir = path.join(process.cwd(), "src/assets/fonts");
   fonts ??= Promise.all([
     readFile(path.join(dir, "ibm-plex-mono-latin-400-normal.woff")).then((data) => ({ name: MONO, data, weight: 400 as const, style: "normal" as const })),
