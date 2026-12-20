@@ -124,12 +124,13 @@ export default function Shop({ menu, storageUrl }: { menu: Menu; storageUrl: str
     setRedeem("sent"); setCodeMsg(d?.recent ? "We stuurden je net al een code. Kijk in je mailbox." : `We mailden je een code naar ${f.email.trim()}.`);
   }
 
-  function add(it: Item, choiceIds: string[], qty = 1) {
-    // Zelfde gerecht met dezelfde keuzes en nog zonder naam: aantal ophogen. Regels met een naam blijven apart.
+  function add(it: Item, choiceIds: string[], qty = 1, forName = "") {
+    // Zelfde gerecht, dezelfde keuzes en dezelfde naam (of geen naam): aantal ophogen. Andere naam = aparte regel.
     const sig = it.id + "|" + [...choiceIds].sort().join(",");
+    const name = forName.trim().replace(/\s+/g, " ").slice(0, 30);
     setCart((c) => {
-      const ex = c.find((l) => !l.forName && l.key.split("#")[0] === sig);
-      return ex ? c.map((l) => (l === ex ? { ...l, qty: l.qty + qty } : l)) : [...c, { key: sig + "#" + Date.now().toString(36), itemId: it.id, choiceIds, qty }];
+      const ex = c.find((l) => (l.forName ?? "").trim() === name && l.key.split("#")[0] === sig);
+      return ex ? c.map((l) => (l === ex ? { ...l, qty: l.qty + qty } : l)) : [...c, { key: sig + "#" + Date.now().toString(36), itemId: it.id, choiceIds, qty, ...(name ? { forName: name } : {}) }];
     });
     setToast(`${qty > 1 ? qty + " × " : ""}${it.name} toegevoegd`);
   }
@@ -293,7 +294,7 @@ export default function Shop({ menu, storageUrl }: { menu: Menu; storageUrl: str
 
       <div className={`s-toast ${toast ? "on" : ""}`} role="status" aria-live="polite">{toast}</div>
 
-      {sheet?.kind === "item" && <ItemSheet item={sheet.item} storageUrl={storageUrl} onClose={() => setSheet(null)} onAdd={(ids, q) => { add(sheet.item, ids, q); setSheet(null); }} />}
+      {sheet?.kind === "item" && <ItemSheet item={sheet.item} storageUrl={storageUrl} onClose={() => setSheet(null)} onAdd={(ids, q, n) => { add(sheet.item, ids, q, n); setSheet(null); }} />}
       {sheet?.kind === "info" && (
         <SheetFrame title={r.name} onClose={() => setSheet(null)}>
           <div className="s-info">
@@ -469,7 +470,8 @@ function SheetFrame({ title, onClose, children, footer, full }: { title: string;
   );
 }
 
-function ItemSheet({ item, storageUrl, onClose, onAdd }: { item: Item; storageUrl: string; onClose: () => void; onAdd: (ids: string[], qty: number) => void }) {
+function ItemSheet({ item, storageUrl, onClose, onAdd }: { item: Item; storageUrl: string; onClose: () => void; onAdd: (ids: string[], qty: number, forName: string) => void }) {
+  const [forName, setForName] = useState("");
   const [sel, setSel] = useState<Record<string, string[]>>(() => Object.fromEntries(item.option_groups.map((g) => [g.id, []])));
   const [qty, setQty] = useState(1);
   const missing = item.option_groups.filter((g) => g.required && !sel[g.id]?.length);
@@ -493,7 +495,7 @@ function ItemSheet({ item, storageUrl, onClose, onAdd }: { item: Item; storageUr
             <span className="num">{qty}</span>
             <button aria-label="Meer" onClick={() => setQty((q) => q + 1)}>+</button>
           </div>
-          <button className="s-cta" disabled={missing.length > 0} onClick={() => onAdd(Object.values(sel).flat(), qty)}>
+          <button className="s-cta" disabled={missing.length > 0} onClick={() => onAdd(Object.values(sel).flat(), qty, forName)}>
             {missing.length ? `Kies ${missing[0].name.toLowerCase()}` : `Toevoegen · ${eur((item.price_cents + extra) * qty)}`}
           </button>
         </div>
@@ -501,6 +503,10 @@ function ItemSheet({ item, storageUrl, onClose, onAdd }: { item: Item; storageUr
       {item.image_path && <img className="s-hero" src={storageUrl + item.image_path} alt="" />} {/* eslint-disable-line @next/next/no-img-element */}
       {item.description && <p className="muted" style={{ marginTop: 0 }}>{item.description}</p>}
       {item.allergens != null && <p className="s-alg-full">{item.allergens.length ? <>Allergenen: <b>{item.allergens.map(allergenLabel).join(", ")}</b></> : "Bevat geen van de 14 wettelijke allergenen."}</p>}
+      <label className="s-forwho">
+        <span><b>Voor wie?</b><span className="s-tag">Optioneel</span></span>
+        <input value={forName} maxLength={30} onChange={(e) => setForName(e.target.value)} placeholder="Naam op de verpakking, bv. Jan" autoComplete="off" />
+      </label>
       {item.option_groups.map((g) => (
         <fieldset className="s-group" key={g.id}>
           <legend><b>{g.name}</b><span className={`s-tag ${g.required && !sel[g.id]?.length ? "req" : ""}`}>{g.required ? (sel[g.id]?.length ? "✓" : "Verplicht") : g.multi ? (g.max_select ? `Optioneel · max. ${g.max_select}` : "Optioneel · meerdere") : "Optioneel"}</span></legend>
